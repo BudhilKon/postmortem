@@ -917,28 +917,6 @@ export default function App() {
     };
   }, [game?.id, game?.whiteName, game?.blackName, game?.whiteAvatar, game?.blackAvatar]);
 
-  if (booting) {
-    return <div className="boot-screen" />;
-  }
-
-  const topColor = flipped ? 'w' : 'b';
-  const bottomColor = flipped ? 'b' : 'w';
-  const turn = displayState.fen.split(' ')[1] === 'b' ? 'b' : 'w';
-
-  const makePlayerProps = (c: 'w' | 'b') => ({
-    name: c === 'w' ? game!.whiteName : game!.blackName,
-    rating: c === 'w' ? game!.whiteRating : game!.blackRating,
-    avatarUrl: c === 'w' ? playerAvatars.w : playerAvatars.b,
-    color: c,
-    result: game!.result,
-    clockSec: c === 'w' ? lastClockW : lastClockB,
-    capturedPieces: c === 'w' ? captured.whiteCaptured : captured.blackCaptured,
-    materialLead: c === 'w' ? Math.max(0, captured.diff) : Math.max(0, -captured.diff),
-    accuracy: summary ? (c === 'w' ? summary.white.accuracy : summary.black.accuracy) : undefined,
-    isTurn: turn === c,
-    pieceStyle: settings.pieceStyle,
-  });
-
   const handleSaveUpdateRepo = useCallback(async (raw: string) => {
     const normalized = await saveUpdateRepo(raw);
     setUpdateRepo(normalized);
@@ -997,6 +975,28 @@ export default function App() {
     chrome.storage.onChanged.addListener(onChanged);
     return () => chrome.storage.onChanged.removeListener(onChanged);
   }, []);
+
+  if (booting) {
+    return <div className="boot-screen" />;
+  }
+
+  const topColor = flipped ? 'w' : 'b';
+  const bottomColor = flipped ? 'b' : 'w';
+  const turn = displayState.fen.split(' ')[1] === 'b' ? 'b' : 'w';
+
+  const makePlayerProps = (c: 'w' | 'b') => ({
+    name: c === 'w' ? game!.whiteName : game!.blackName,
+    rating: c === 'w' ? game!.whiteRating : game!.blackRating,
+    avatarUrl: c === 'w' ? playerAvatars.w : playerAvatars.b,
+    color: c,
+    result: game!.result,
+    clockSec: c === 'w' ? lastClockW : lastClockB,
+    capturedPieces: c === 'w' ? captured.whiteCaptured : captured.blackCaptured,
+    materialLead: c === 'w' ? Math.max(0, captured.diff) : Math.max(0, -captured.diff),
+    accuracy: summary ? (c === 'w' ? summary.white.accuracy : summary.black.accuracy) : undefined,
+    isTurn: turn === c,
+    pieceStyle: settings.pieceStyle,
+  });
 
   const isGlass = settings.uiStyle === 'glass';
   const showUpdateBanner = Boolean(

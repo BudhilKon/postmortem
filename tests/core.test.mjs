@@ -181,3 +181,14 @@ test('Daily GitHub update checker and release workflow are configured properly',
   assert.ok(updaterSrc.includes('compareSemver'), 'updater.ts missing compareSemver');
   assert.ok(updaterSrc.includes('normalizeRepoSlug'), 'updater.ts missing normalizeRepoSlug');
 });
+
+test('App.tsx declares no React hooks after the booting early return', async () => {
+  const appSrc = await readFile(resolve(root, 'src/App.tsx'), 'utf8');
+  const idx = appSrc.indexOf('if (booting)');
+  assert.ok(idx > 0, 'Expected booting guard in App.tsx');
+  const afterBoot = appSrc.slice(idx);
+  assert.ok(
+    !/\b(?:React\.)?use(?:State|Effect|Memo|Callback|Ref)\s*\(/.test(afterBoot),
+    'Found React hook call after `if (booting)` in App.tsx (causes React Error #310 blank screen!)'
+  );
+});
