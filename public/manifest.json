@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Postmortem",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "description": "In-depth Stockfish chess game review and postmortem analysis in a calm monochrome workspace.",
   "icons": {
     "16": "icons/icon16.png",

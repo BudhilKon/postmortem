@@ -4,7 +4,7 @@ export const UPDATE_STATE_KEY = 'postmortem_update_state';
 export const UPDATE_REPO_KEY = 'postmortem_update_repo';
 export const UPDATE_AUTO_CHECK_KEY = 'postmortem_auto_check_updates';
 export const DEFAULT_GITHUB_REPO = 'BudhilKon/postmortem';
-export const FALLBACK_VERSION = '1.1.1';
+export const FALLBACK_VERSION = '1.1.2';
 
 export type UpdateStatus =
   | 'idle'
@@ -43,7 +43,13 @@ function hasChromeStorage(): boolean {
 export function getCurrentVersion(): string {
   if (typeof chrome !== 'undefined' && chrome.runtime?.getManifest) {
     try {
-      return chrome.runtime.getManifest().version || FALLBACK_VERSION;
+      const manifestVersion = chrome.runtime.getManifest().version;
+      if (manifestVersion) {
+        // Prefer the compiled bundle version if Chromium still caches an older manifest.json in memory
+        return compareSemver(manifestVersion, FALLBACK_VERSION) > 0
+          ? FALLBACK_VERSION
+          : manifestVersion;
+      }
     } catch {
       // Fallback below
     }

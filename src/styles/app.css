@@ -162,6 +162,8 @@ html[data-theme="light"] {
     color: var(--text-primary);
     font-family: var(--font-sans);
     line-height: 1.45;
+    overflow-x: clip;
+    overscroll-behavior: none;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
@@ -176,6 +178,8 @@ html[data-theme="light"] {
     color: var(--text-primary);
     font-family: var(--font-sans);
     line-height: 1.45;
+    overflow-x: clip;
+    overscroll-behavior: none;
   }
 
   button, input, textarea {
@@ -235,10 +239,12 @@ html[data-theme="light"][data-ui="glass"] .ambient-field::after {
   position: relative;
   z-index: 1;
   min-height: 100%;
+  width: 100%;
+  max-width: 100vw;
   display: flex;
   flex-direction: column;
   background: transparent;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 .topbar-center {
@@ -571,13 +577,14 @@ html[data-ui="glass"] .inspector-column::before {
 .workspace {
   flex: 1;
   width: 100%;
-  max-width: 1760px;
+  max-width: min(1760px, 100vw);
   margin: 0 auto;
-  padding: 12px 24px 12px;
+  padding: 12px 20px 12px;
   display: grid;
-  grid-template-columns: auto minmax(380px, 1fr);
-  gap: 32px;
+  grid-template-columns: minmax(0, auto) minmax(360px, 1fr);
+  gap: 24px;
   align-items: start;
+  overflow-x: clip;
 }
 
 .board-column {
@@ -586,8 +593,10 @@ html[data-ui="glass"] .inspector-column::before {
   align-items: flex-start;
   gap: 8px;
   width: auto;
-  /* Board dominates full vertical height just like Chess.com (eval bar 32 + gap 14 = 46px) */
-  --board-size: min(calc(100vh - 186px), 820px, calc(100vw - 470px));
+  min-width: 0;
+  max-width: 100%;
+  /* Board dominates full vertical height while keeping both player bars + transport inside 100vh */
+  --board-size: min(calc(100vh - 216px), 820px, calc(100vw - 490px));
 }
 
 /* ============================ Player Bars ============================ */
@@ -1092,7 +1101,8 @@ html[data-ui="glass"] .inspector-column::before {
   position: sticky;
   top: 58px;
   height: calc(100vh - 70px);
-  min-height: 540px;
+  min-height: 460px;
+  min-width: 0;
   max-width: 720px;
   width: 100%;
   justify-self: stretch;
@@ -1107,7 +1117,10 @@ html[data-ui="glass"] .inspector-column::before {
 
 .panel-inner {
   flex: 1;
+  min-width: 0;
+  overflow-x: clip;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 16px;
   display: flex;
   flex-direction: column;
@@ -2035,7 +2048,9 @@ button:disabled {
 
 .move-sheet-scroll {
   max-height: 220px;
+  overflow-x: clip;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 6px;
 }
 
@@ -2702,7 +2717,9 @@ button:disabled {
   width: 100%;
   max-width: 500px;
   max-height: 88vh;
+  overflow-x: clip;
   overflow-y: auto;
+  overscroll-behavior: contain;
   border-radius: 20px;
   background: var(--bg-surface);
   border: 1px solid var(--border-strong);

@@ -1237,7 +1237,7 @@ export default function App() {
             className="board-column"
             style={
               settings.boardSize > 0
-                ? ({ '--board-size': `${settings.boardSize}px` } as React.CSSProperties)
+                ? ({ '--board-size': `min(${settings.boardSize}px, calc(100vw - 490px), calc(100vh - 216px))` } as React.CSSProperties)
                 : undefined
             }
           >
