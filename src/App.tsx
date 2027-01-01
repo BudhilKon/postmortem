@@ -21,7 +21,6 @@ import {
   X,
 } from 'lucide-react';
 import { GlassButton } from '@/components/liquid-glass/glass-button';
-import { GlassTabs } from '@/components/liquid-glass/glass-tabs';
 import { GlassSurfaceProvider } from '@/components/liquid-glass/glass-surface';
 import { animateEntrance, attachCursorLight, attachSurfaceSpotlight } from './lib/motion';
 import {
@@ -990,6 +989,24 @@ export default function App() {
     return () => chrome.storage.onChanged.removeListener(onChanged);
   }, []);
 
+  const goHome = useCallback(() => {
+    stopReview();
+    setIsLiveRunning(false);
+    setIsAutoPlaying(false);
+    setRetryState(null);
+    setLinePreview(null);
+    setVariationBasePly(null);
+    setVariationBaseFen(null);
+    setVariationMoves([]);
+    setGame(null);
+    setRawMoves([]);
+    setAnalyzedMoves([]);
+    setSummary(null);
+    setCurrentPly(0);
+    setTab('review');
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+  }, [stopReview]);
+
   if (booting) {
     return <div className="boot-screen" />;
   }
@@ -1029,10 +1046,8 @@ export default function App() {
           <button
             type="button"
             className="brand-btn"
-            onClick={() => {
-              if (game) selectPly(0);
-            }}
-            title="Postmortem"
+            onClick={goHome}
+            title="Postmortem — Home"
           >
             <span className="brand-mark" aria-hidden="true">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
@@ -1058,42 +1073,37 @@ export default function App() {
           )}
         </div>
 
-        {/* Center Segmented Control (Real WebGL2 Liquid GlassTabs in Glass mode) */}
+        {/* Center Navigation: individual pill backdrops per tab */}
         {game && (
-          <div className="topbar-center">
-            {isGlass ? (
-              <GlassTabs<TabKey>
-                aria-label="Workspace view"
-                size="sm"
-                value={tab}
-                onValueChange={setTab}
-                options={[
-                  { value: 'review', label: 'Review' },
-                  { value: 'analysis', label: 'Analysis' },
-                  { value: 'insights', label: 'Insights' },
-                  { value: 'history', label: 'Library' },
-                ]}
-              />
-            ) : (
-              <nav className="segmented-nav" aria-label="Workspace view">
-                {([
-                  { id: 'review', label: 'Review' },
-                  { id: 'analysis', label: 'Analysis' },
-                  { id: 'insights', label: 'Insights' },
-                  { id: 'history', label: 'Library' },
-                ] as Array<{ id: TabKey; label: string }>).map((t) => (
-                  <button
-                    key={t.id}
-                    type="button"
-                    className={`seg-btn ${tab === t.id ? 'is-active' : ''}`}
-                    onClick={() => setTab(t.id)}
-                  >
-                    {t.label}
-                  </button>
-                ))}
-              </nav>
+          <nav className="topbar-center topbar-nav-pills" aria-label="Workspace view">
+            {([
+              { id: 'review', label: 'Review' },
+              { id: 'analysis', label: 'Analysis' },
+              { id: 'insights', label: 'Insights' },
+              { id: 'history', label: 'Library' },
+            ] as Array<{ id: TabKey; label: string }>).map((t) =>
+              isGlass ? (
+                <GlassButton
+                  key={t.id}
+                  size="sm"
+                  material={tab === t.id ? 'tinted' : 'clear'}
+                  className={tab === t.id ? 'bg-white text-neutral-900' : ''}
+                  onClick={() => setTab(t.id)}
+                >
+                  {t.label}
+                </GlassButton>
+              ) : (
+                <button
+                  key={t.id}
+                  type="button"
+                  className={`seg-btn-pill ${tab === t.id ? 'is-active' : ''}`}
+                  onClick={() => setTab(t.id)}
+                >
+                  {t.label}
+                </button>
+              )
             )}
-          </div>
+          </nav>
         )}
 
         <div className="topbar-right">
@@ -1110,15 +1120,6 @@ export default function App() {
                   <Plus size={15} strokeWidth={2.2} />
                 </GlassButton>
               )}
-              <GlassButton
-                size="sm"
-                className="w-8 !px-0"
-                aria-label="Switch to Classic matte theme"
-                title="Switch to Classic matte theme"
-                onClick={() => updateSettings({ uiStyle: 'classic' })}
-              >
-                <Square size={13} strokeWidth={2} />
-              </GlassButton>
               <GlassButton
                 size="sm"
                 className="w-8 !px-0"
@@ -1150,14 +1151,6 @@ export default function App() {
                   <Plus size={17} strokeWidth={2.2} />
                 </button>
               )}
-              <button
-                type="button"
-                className="icon-btn"
-                title="Switch to Liquid Glass"
-                onClick={() => updateSettings({ uiStyle: 'glass' })}
-              >
-                <Sparkles size={15} strokeWidth={2} />
-              </button>
               <button
                 type="button"
                 className="icon-btn"
