@@ -24,6 +24,7 @@ export const DEFAULT_SETTINGS: ReviewSettings = {
   boardSize: 0, // 0 = auto-fit
   engineId: DEFAULT_ENGINE_ID,
   engineThreads: Math.max(1, Math.min(4, getMaxThreads() - 1)),
+  autoCheckUpdates: true,
 };
 
 function hasChromeStorage(): boolean {

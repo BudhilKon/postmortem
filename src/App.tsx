@@ -20,11 +20,7 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
-import {
-  GlassButtonGroup,
-  GlassButtonGroupItem,
-  GlassButtonGroupSeparator,
-} from '@/components/liquid-glass/glass-button-group';
+import { GlassButton } from '@/components/liquid-glass/glass-button';
 import { GlassTabs } from '@/components/liquid-glass/glass-tabs';
 import { GlassSurfaceProvider } from '@/components/liquid-glass/glass-surface';
 import { animateEntrance, attachCursorLight, attachSurfaceSpotlight } from './lib/motion';
@@ -62,8 +58,10 @@ import {
   UPDATE_STATE_KEY,
   checkForGitHubUpdate,
   dismissUpdateVersion,
+  loadAutoCheckUpdates,
   loadUpdateRepo,
   loadUpdateState,
+  saveAutoCheckUpdates,
   saveUpdateRepo,
   type UpdateState,
 } from './lib/updater';
@@ -307,20 +305,21 @@ export default function App() {
   useEffect(() => {
     let alive = true;
     (async () => {
-      const [savedSettings, savedHistory, pending, installed, savedUpdateState, savedUpdateRepo] = await Promise.all([
+      const [savedSettings, savedHistory, pending, installed, savedUpdateState, savedUpdateRepo, savedAutoCheck] = await Promise.all([
         loadSettings(),
         loadHistory(),
         consumePendingGame(),
         getInstalledEngineInfo().catch(() => ({} as Record<string, { sizeBytes: number; downloadedAt: number }>)),
         loadUpdateState().catch(() => null),
         loadUpdateRepo().catch(() => ''),
+        loadAutoCheckUpdates().catch(() => true),
       ]);
       if (!alive) return;
       if (savedUpdateState) setUpdateState(savedUpdateState);
       setUpdateRepo(savedUpdateRepo);
 
       // Validate active engine is actually installed & supported here; gracefully fall back to built-in
-      let effectiveSettings = savedSettings;
+      let effectiveSettings = { ...savedSettings, autoCheckUpdates: savedAutoCheck };
       const spec = getEngineSpec(savedSettings.engineId);
       const unusable =
         (!spec.builtin && !installed[spec.id]) ||
@@ -962,6 +961,21 @@ export default function App() {
     setUpdateState(await dismissUpdateVersion(version));
   }, []);
 
+  const handleToggleAutoCheck = useCallback(
+    async (enabled: boolean) => {
+      updateSettings({ autoCheckUpdates: enabled });
+      await saveAutoCheckUpdates(enabled);
+      if (typeof chrome !== 'undefined' && chrome.runtime?.sendMessage) {
+        try {
+          await chrome.runtime.sendMessage({ type: 'POSTMORTEM_SET_AUTO_CHECK', enabled });
+        } catch {
+          // Alarm syncs on next startup if worker was asleep
+        }
+      }
+    },
+    [updateSettings]
+  );
+
   useEffect(() => {
     if (typeof chrome === 'undefined' || !chrome.storage?.onChanged) return;
     const onChanged = (
@@ -1084,29 +1098,46 @@ export default function App() {
 
         <div className="topbar-right">
           {isGlass ? (
-            <GlassButtonGroup aria-label="Workspace controls" size="sm">
+            <>
               {game && (
-                <GlassButtonGroupItem aria-label="Import or switch game" onClick={() => setTab('history')}>
+                <GlassButton
+                  size="sm"
+                  className="w-8 !px-0"
+                  aria-label="Import or switch game"
+                  title="Import or switch game"
+                  onClick={() => setTab('history')}
+                >
                   <Plus size={15} strokeWidth={2.2} />
-                </GlassButtonGroupItem>
+                </GlassButton>
               )}
-              <GlassButtonGroupItem
+              <GlassButton
+                size="sm"
+                className="w-8 !px-0"
                 aria-label="Switch to Classic matte theme"
+                title="Switch to Classic matte theme"
                 onClick={() => updateSettings({ uiStyle: 'classic' })}
               >
                 <Square size={13} strokeWidth={2} />
-              </GlassButtonGroupItem>
-              <GlassButtonGroupItem
+              </GlassButton>
+              <GlassButton
+                size="sm"
+                className="w-8 !px-0"
                 aria-label={settings.theme === 'dark' ? 'Switch to Paper Light' : 'Switch to Dark'}
+                title={settings.theme === 'dark' ? 'Switch to Paper Light' : 'Switch to Dark'}
                 onClick={() => updateSettings({ theme: settings.theme === 'dark' ? 'light' : 'dark' })}
               >
                 {settings.theme === 'dark' ? <Sun size={14} strokeWidth={2} /> : <Moon size={14} strokeWidth={2} />}
-              </GlassButtonGroupItem>
-              <GlassButtonGroupSeparator />
-              <GlassButtonGroupItem aria-label="Settings" onClick={() => setSettingsOpen(true)}>
+              </GlassButton>
+              <GlassButton
+                size="sm"
+                className="w-8 !px-0"
+                aria-label="Settings"
+                title="Settings"
+                onClick={() => setSettingsOpen(true)}
+              >
                 <Settings size={14} strokeWidth={2} />
-              </GlassButtonGroupItem>
-            </GlassButtonGroup>
+              </GlassButton>
+            </>
           ) : (
             <>
               {game && (
@@ -1235,42 +1266,44 @@ export default function App() {
 
             <PlayerBar {...makePlayerProps(bottomColor)} />
 
-            {/* Transport Controls: Real WebGL2 GlassButtonGroups in Liquid Glass mode */}
+            {/* Transport Controls: individual circular glass buttons (no single long bar) */}
             <div className="transport-bar">
               {isGlass ? (
                 <>
-                  <GlassButtonGroup aria-label="Playback" size="md">
-                    <GlassButtonGroupItem aria-label="First move" onClick={() => selectPly(0)} disabled={currentPly === 0 && variationMoves.length === 0}>
-                      <ChevronFirst size={19} strokeWidth={2.5} />
-                    </GlassButtonGroupItem>
-                    <GlassButtonGroupItem aria-label="Previous move" onClick={() => selectPly(currentPly - 1)} disabled={currentPly === 0 && variationMoves.length === 0}>
-                      <ChevronLeft size={20} strokeWidth={2.6} />
-                    </GlassButtonGroupItem>
-                    <GlassButtonGroupItem aria-label={isAutoPlaying ? 'Pause' : 'Auto-play'} onClick={() => setIsAutoPlaying((v) => !v)}>
-                      {isAutoPlaying ? <Pause size={16} fill="currentColor" strokeWidth={2} /> : <Play size={16} fill="currentColor" strokeWidth={2} />}
-                    </GlassButtonGroupItem>
-                    <GlassButtonGroupItem aria-label="Next move" onClick={() => selectPly(currentPly + 1)} disabled={currentPly >= rawMoves.length}>
-                      <ChevronRight size={20} strokeWidth={2.6} />
-                    </GlassButtonGroupItem>
-                    <GlassButtonGroupItem aria-label="Last move" onClick={() => selectPly(rawMoves.length)} disabled={currentPly >= rawMoves.length}>
-                      <ChevronLast size={19} strokeWidth={2.5} />
-                    </GlassButtonGroupItem>
-                  </GlassButtonGroup>
+                  <div className="transport-group-pills" role="group" aria-label="Playback">
+                    <GlassButton size="md" className="w-10 !px-0" aria-label="First move" onClick={() => selectPly(0)} disabled={currentPly === 0 && variationMoves.length === 0}>
+                      <ChevronFirst size={18} strokeWidth={2.4} />
+                    </GlassButton>
+                    <GlassButton size="md" className="w-10 !px-0" aria-label="Previous move" onClick={() => selectPly(currentPly - 1)} disabled={currentPly === 0 && variationMoves.length === 0}>
+                      <ChevronLeft size={19} strokeWidth={2.5} />
+                    </GlassButton>
+                    <GlassButton size="md" className="w-10 !px-0" aria-label={isAutoPlaying ? 'Pause' : 'Auto-play'} onClick={() => setIsAutoPlaying((v) => !v)}>
+                      {isAutoPlaying ? <Pause size={15} fill="currentColor" strokeWidth={2} /> : <Play size={15} fill="currentColor" strokeWidth={2} />}
+                    </GlassButton>
+                    <GlassButton size="md" className="w-10 !px-0" aria-label="Next move" onClick={() => selectPly(currentPly + 1)} disabled={currentPly >= rawMoves.length}>
+                      <ChevronRight size={19} strokeWidth={2.5} />
+                    </GlassButton>
+                    <GlassButton size="md" className="w-10 !px-0" aria-label="Last move" onClick={() => selectPly(rawMoves.length)} disabled={currentPly >= rawMoves.length}>
+                      <ChevronLast size={18} strokeWidth={2.4} />
+                    </GlassButton>
+                  </div>
 
-                  <GlassButtonGroup aria-label="Board tools" size="md">
-                    <GlassButtonGroupItem aria-label="Flip board" onClick={() => setFlipped((v) => !v)}>
-                      <ArrowLeftRight size={16} strokeWidth={2.4} />
-                    </GlassButtonGroupItem>
-                    <GlassButtonGroupItem
+                  <div className="transport-group-pills" role="group" aria-label="Board tools">
+                    <GlassButton size="md" className="w-10 !px-0" aria-label="Flip board" onClick={() => setFlipped((v) => !v)}>
+                      <ArrowLeftRight size={16} strokeWidth={2.3} />
+                    </GlassButton>
+                    <GlassButton
+                      size="md"
+                      className="w-10 !px-0"
                       aria-label={settings.soundEnabled ? 'Mute sound' : 'Enable sound'}
                       onClick={() => updateSettings({ soundEnabled: !settings.soundEnabled })}
                     >
-                      {settings.soundEnabled ? <Volume2 size={17} strokeWidth={2.35} /> : <VolumeX size={17} strokeWidth={2.35} />}
-                    </GlassButtonGroupItem>
-                    <GlassButtonGroupItem aria-label="Re-analyze" onClick={() => void loadGame(game, undefined, true)}>
-                      <RotateCcw size={16} strokeWidth={2.45} />
-                    </GlassButtonGroupItem>
-                  </GlassButtonGroup>
+                      {settings.soundEnabled ? <Volume2 size={16} strokeWidth={2.3} /> : <VolumeX size={16} strokeWidth={2.3} />}
+                    </GlassButton>
+                    <GlassButton size="md" className="w-10 !px-0" aria-label="Re-analyze" onClick={() => void loadGame(game, undefined, true)}>
+                      <RotateCcw size={16} strokeWidth={2.35} />
+                    </GlassButton>
+                  </div>
                 </>
               ) : (
                 <>
@@ -1444,6 +1477,7 @@ export default function App() {
         checkingUpdate={checkingUpdate}
         onSaveUpdateRepo={(repo) => void handleSaveUpdateRepo(repo)}
         onCheckUpdate={(repo) => void handleCheckUpdate(repo)}
+        onToggleAutoCheck={(enabled) => void handleToggleAutoCheck(enabled)}
         onClose={() => setSettingsOpen(false)}
         onChange={updateSettings}
         onDownloadEngine={(id) => void handleDownloadEngine(id)}

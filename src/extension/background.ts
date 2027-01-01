@@ -4,7 +4,9 @@ import {
   UPDATE_PERIOD_MINUTES,
   checkForGitHubUpdate,
   dismissUpdateVersion,
+  loadAutoCheckUpdates,
   loadUpdateState,
+  saveAutoCheckUpdates,
   syncActionBadge,
 } from '../lib/updater';
 
@@ -13,6 +15,11 @@ const PENDING_ERROR_KEY = 'argus_pending_error';
 const PENDING_SOURCE_URL_KEY = 'argus_pending_source_url';
 
 async function ensureDailyUpdateAlarm(): Promise<void> {
+  const enabled = await loadAutoCheckUpdates();
+  if (!enabled) {
+    await chrome.alarms.clear(UPDATE_ALARM_NAME);
+    return;
+  }
   const existing = await chrome.alarms.get(UPDATE_ALARM_NAME);
   if (!existing) {
     chrome.alarms.create(UPDATE_ALARM_NAME, {
@@ -34,7 +41,9 @@ chrome.runtime.onStartup.addListener(() => {
 
 chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === UPDATE_ALARM_NAME) {
-    void checkForGitHubUpdate();
+    void loadAutoCheckUpdates().then((enabled) => {
+      if (enabled) void checkForGitHubUpdate();
+    });
   }
 });
 
@@ -231,10 +240,20 @@ chrome.action.onClicked.addListener(async (tab) => {
 // Handle messages from content script ("Postmortem Report" button) and review UI (update checks)
 chrome.runtime.onMessage.addListener(
   (
-    message: { type?: string; game?: ExtractedGame; url?: string; repo?: string; version?: string },
+    message: { type?: string; game?: ExtractedGame; url?: string; repo?: string; version?: string; enabled?: boolean },
     _sender,
     sendResponse
   ) => {
+    if (message?.type === 'POSTMORTEM_SET_AUTO_CHECK' && typeof message.enabled === 'boolean') {
+      void saveAutoCheckUpdates(message.enabled)
+        .then(() => ensureDailyUpdateAlarm())
+        .then(
+          () => sendResponse({ ok: true, enabled: message.enabled }),
+          (err) => sendResponse({ ok: false, error: err instanceof Error ? err.message : String(err) })
+        );
+      return true;
+    }
+
     if (message?.type === 'POSTMORTEM_CHECK_UPDATE') {
       void checkForGitHubUpdate(message.repo).then(
         (state) => sendResponse({ ok: true, state }),

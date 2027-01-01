@@ -258,7 +258,8 @@ html[data-ui="glass"] .topbar {
 }
 
 html[data-ui="glass"] .inspector-column {
-  position: relative;
+  position: sticky;
+  top: 66px;
   height: calc(100vh - 78px);
   border-radius: 14px;
   backdrop-filter: blur(22px) saturate(140%);
@@ -507,7 +508,7 @@ html[data-ui="glass"] .inspector-column::before {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 6px;
+  gap: 8px;
 }
 
 .depth-pill {
@@ -1043,22 +1044,27 @@ html[data-ui="glass"] .inspector-column::before {
   padding-top: 2px;
 }
 
+.transport-group-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .transport-cluster, .transport-utils {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 4px;
-  border-radius: 12px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border);
+  gap: 8px;
+  padding: 0;
+  background: transparent;
+  border: none;
 }
 
 .transport-btn {
   width: 36px;
-  height: 30px;
-  border: none;
-  border-radius: 8px;
-  background: transparent;
+  height: 36px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-surface);
   color: var(--text-secondary);
   display: grid;
   place-items: center;
@@ -1083,6 +1089,8 @@ html[data-ui="glass"] .inspector-column::before {
 
 /* ============================ Right Inspector ============================ */
 .inspector-column {
+  position: sticky;
+  top: 58px;
   height: calc(100vh - 70px);
   min-height: 540px;
   max-width: 720px;
@@ -1791,10 +1799,17 @@ button:disabled {
   color: var(--text-tertiary);
 }
 
+.review-footer-pills {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
 .review-footer-bar {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
+  gap: 8px;
 }
 
 .review-footer-btn {
@@ -1802,8 +1817,8 @@ button:disabled {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 7px 8px;
-  border-radius: 9px;
+  padding: 8px 10px;
+  border-radius: 999px;
   border: 1px solid var(--border);
   background: var(--bg-elevated);
   color: var(--text-secondary);
@@ -2715,6 +2730,34 @@ button:disabled {
   font-size: 12px;
 }
 
+.engine-dropdown-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  cursor: pointer;
+  text-align: left;
+  transition: background 150ms var(--ease-apple), border-color 150ms var(--ease-apple);
+}
+
+.engine-dropdown-trigger:hover {
+  background: var(--bg-hover);
+}
+
+.engine-dropdown-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
 .engine-list {
   display: flex;
   flex-direction: column;
@@ -3207,6 +3250,8 @@ button:disabled {
   }
   .inspector-column,
   html[data-ui="glass"] .inspector-column {
+    position: relative;
+    top: auto;
     height: auto;
     min-height: 0;
     max-height: none;

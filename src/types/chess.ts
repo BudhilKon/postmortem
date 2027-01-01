@@ -230,6 +230,7 @@ export interface ReviewSettings {
   boardSize: number;
   engineId: string;
   engineThreads: number;
+  autoCheckUpdates: boolean;
 }
 
 export const DEPTH_PRESET_VALUES: Record<DepthPreset, { depth: number; label: string; desc: string }> = {

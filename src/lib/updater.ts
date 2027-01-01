@@ -2,8 +2,9 @@ export const UPDATE_ALARM_NAME = 'postmortem_daily_update_check';
 export const UPDATE_PERIOD_MINUTES = 1440; // Once every 24 hours
 export const UPDATE_STATE_KEY = 'postmortem_update_state';
 export const UPDATE_REPO_KEY = 'postmortem_update_repo';
+export const UPDATE_AUTO_CHECK_KEY = 'postmortem_auto_check_updates';
 export const DEFAULT_GITHUB_REPO = 'BudhilKon/postmortem';
-export const FALLBACK_VERSION = '1.1.0';
+export const FALLBACK_VERSION = '1.1.1';
 
 export type UpdateStatus =
   | 'idle'
@@ -137,6 +138,16 @@ export async function saveUpdateRepo(repo: string): Promise<string> {
   const normalized = normalizeRepoSlug(repo);
   await writeLocal(UPDATE_REPO_KEY, normalized);
   return normalized;
+}
+
+export async function loadAutoCheckUpdates(): Promise<boolean> {
+  const stored = await readLocal<boolean>(UPDATE_AUTO_CHECK_KEY);
+  return stored !== false; // Defaults to true
+}
+
+export async function saveAutoCheckUpdates(enabled: boolean): Promise<boolean> {
+  await writeLocal(UPDATE_AUTO_CHECK_KEY, Boolean(enabled));
+  return Boolean(enabled);
 }
 
 export async function loadUpdateState(): Promise<UpdateState> {

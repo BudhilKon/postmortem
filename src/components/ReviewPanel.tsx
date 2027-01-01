@@ -15,11 +15,6 @@ import {
   X,
 } from 'lucide-react';
 import { GlassButton } from '@/components/liquid-glass/glass-button';
-import {
-  GlassButtonGroup,
-  GlassButtonGroupItem,
-  GlassButtonGroupSeparator,
-} from '@/components/liquid-glass/glass-button-group';
 import { Flip, tweenNumber } from '../lib/motion';
 import type {
   AnalyzedMove,
@@ -761,8 +756,9 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({
 
           {/* Bottom Review Action Footer: Highlights · Skills · Share */}
           {uiStyle === 'glass' ? (
-            <GlassButtonGroup aria-label="Review actions" size="md" className="w-full justify-between">
-              <GlassButtonGroupItem
+            <div className="review-footer-pills" role="group" aria-label="Review actions">
+              <GlassButton
+                size="md"
                 className="flex-1"
                 onClick={() => {
                   setActiveHighlightId(null);
@@ -770,17 +766,15 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({
                 }}
               >
                 <Sparkles size={13} /> Highlights
-              </GlassButtonGroupItem>
-              <GlassButtonGroupSeparator />
-              <GlassButtonGroupItem className="flex-1" onClick={onOpenInsights}>
+              </GlassButton>
+              <GlassButton size="md" className="flex-1" onClick={onOpenInsights}>
                 <Star size={13} /> Skills
-              </GlassButtonGroupItem>
-              <GlassButtonGroupSeparator />
-              <GlassButtonGroupItem className="flex-1" onClick={handleShare}>
+              </GlassButton>
+              <GlassButton size="md" className="flex-1" onClick={handleShare}>
                 {copiedShare ? <Check size={13} /> : <Share2 size={13} />}
                 {copiedShare ? 'Copied' : 'Share'}
-              </GlassButtonGroupItem>
-            </GlassButtonGroup>
+              </GlassButton>
+            </div>
           ) : (
             <div className="review-footer-bar">
               <button

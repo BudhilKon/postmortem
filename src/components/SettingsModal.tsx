@@ -1,6 +1,8 @@
 import React from 'react';
 import {
   Check,
+  ChevronDown,
+  ChevronRight,
   Download,
   RefreshCw,
   Sun,
@@ -12,7 +14,6 @@ import {
 } from 'lucide-react';
 import { GlassButton } from '@/components/liquid-glass/glass-button';
 import { Switch as GlassSwitch } from '@/components/liquid-glass/controls/Switch';
-import { RangeSlider as GlassSlider } from '@/components/liquid-glass/controls/RangeSlider';
 import {
   DEPTH_PRESET_VALUES,
   type DepthPreset,
@@ -41,6 +42,7 @@ interface SettingsModalProps {
   checkingUpdate: boolean;
   onSaveUpdateRepo: (repo: string) => void;
   onCheckUpdate: (repo?: string) => void;
+  onToggleAutoCheck: (enabled: boolean) => void;
   onClose: () => void;
   onChange: (next: Partial<ReviewSettings>) => void;
   onDownloadEngine: (engineId: string) => void;
@@ -63,6 +65,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   checkingUpdate,
   onSaveUpdateRepo,
   onCheckUpdate,
+  onToggleAutoCheck,
   onClose,
   onChange,
   onDownloadEngine,
@@ -74,6 +77,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 }) => {
   const [copied, setCopied] = React.useState(false);
   const [repoDraft, setRepoDraft] = React.useState(updateRepo);
+  const [enginesOpen, setEnginesOpen] = React.useState(false);
 
   React.useEffect(() => {
     setRepoDraft(updateRepo);
@@ -165,7 +169,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             </div>
           </div>
 
-          {/* Engine Manager (on-demand downloads) */}
+          {/* Engine Manager (collapsible dropdown) */}
           <div className="setting-group">
             <div className="setting-label-row">
               <label className="setting-label">Chess Engines</label>
@@ -176,121 +180,141 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
             {engineError && <div className="engine-error-banner">{engineError}</div>}
 
-            <div className="engine-list">
-              {ENGINE_CATALOG.map((spec) => {
-                const isInstalled = spec.builtin || Boolean(installedEngines[spec.id]);
-                const isActive = settings.engineId === spec.id;
-                const dl = downloading[spec.id];
-                const mtBlocked = spec.multiThreaded && !mtSupported;
+            <button
+              type="button"
+              className="engine-dropdown-trigger"
+              aria-expanded={enginesOpen}
+              onClick={() => setEnginesOpen((v) => !v)}
+            >
+              <span className="engine-dropdown-left">
+                <span className="engine-card-name">{activeSpec.name}</span>
+                <span className="engine-card-size tabular">{activeSpec.sizeLabel}</span>
+                <span className="engine-active-pill">
+                  <Check size={10} /> Active
+                </span>
+              </span>
+              {enginesOpen ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
+            </button>
 
-                return (
-                  <div key={spec.id} className={`engine-card ${isActive ? 'is-active' : ''}`}>
-                    <div className="engine-card-top">
-                      <div className="engine-card-info">
-                        <div className="engine-card-name-row">
-                          <span className="engine-card-name">{spec.name}</span>
-                          {spec.multiThreaded && (
-                            <span className="engine-tag">Multi-thread</span>
-                          )}
-                          {spec.builtin && (
-                            <span className="engine-tag">Built-in</span>
-                          )}
-                          <span className="engine-card-size tabular">{spec.sizeLabel}</span>
-                        </div>
-                        <div className="engine-card-desc">
-                          {spec.description}
-                          {mtBlocked && ' (Multi-threading requires the installed extension.)'}
-                        </div>
-                      </div>
+            {enginesOpen && (
+              <>
+                <div className="engine-list">
+                  {ENGINE_CATALOG.map((spec) => {
+                    const isInstalled = spec.builtin || Boolean(installedEngines[spec.id]);
+                    const isActive = settings.engineId === spec.id;
+                    const dl = downloading[spec.id];
+                    const mtBlocked = spec.multiThreaded && !mtSupported;
 
-                      <div className="engine-card-actions">
-                        {dl ? (
-                          <button
-                            type="button"
-                            className="btn-ghost btn-sm"
-                            onClick={() => onCancelDownload(spec.id)}
-                          >
-                            Cancel
-                          </button>
-                        ) : isActive ? (
-                          <span className="engine-active-pill">
-                            <Check size={11} /> Active
-                          </span>
-                        ) : isInstalled ? (
-                          <>
-                            <button
-                              type="button"
-                              className="btn-secondary btn-sm"
-                              disabled={mtBlocked}
-                              onClick={() => onChange({ engineId: spec.id })}
-                            >
-                              Use
-                            </button>
-                            {!spec.builtin && (
+                    return (
+                      <div key={spec.id} className={`engine-card ${isActive ? 'is-active' : ''}`}>
+                        <div className="engine-card-top">
+                          <div className="engine-card-info">
+                            <div className="engine-card-name-row">
+                              <span className="engine-card-name">{spec.name}</span>
+                              {spec.multiThreaded && (
+                                <span className="engine-tag">Multi-thread</span>
+                              )}
+                              {spec.builtin && (
+                                <span className="engine-tag">Built-in</span>
+                              )}
+                              <span className="engine-card-size tabular">{spec.sizeLabel}</span>
+                            </div>
+                            <div className="engine-card-desc">
+                              {spec.description}
+                              {mtBlocked && ' (Multi-threading requires the installed extension.)'}
+                            </div>
+                          </div>
+
+                          <div className="engine-card-actions">
+                            {dl ? (
                               <button
                                 type="button"
-                                className="icon-btn-sm"
-                                title={`Delete ${spec.name} (${spec.sizeLabel})`}
-                                onClick={() => onDeleteEngine(spec.id)}
+                                className="btn-ghost btn-sm"
+                                onClick={() => onCancelDownload(spec.id)}
                               >
-                                <Trash2 size={13} />
+                                Cancel
+                              </button>
+                            ) : isActive ? (
+                              <span className="engine-active-pill">
+                                <Check size={11} /> Active
+                              </span>
+                            ) : isInstalled ? (
+                              <>
+                                <button
+                                  type="button"
+                                  className="btn-secondary btn-sm"
+                                  disabled={mtBlocked}
+                                  onClick={() => onChange({ engineId: spec.id })}
+                                >
+                                  Use
+                                </button>
+                                {!spec.builtin && (
+                                  <button
+                                    type="button"
+                                    className="icon-btn-sm"
+                                    title={`Delete ${spec.name} (${spec.sizeLabel})`}
+                                    onClick={() => onDeleteEngine(spec.id)}
+                                  >
+                                    <Trash2 size={13} />
+                                  </button>
+                                )}
+                              </>
+                            ) : (
+                              <button
+                                type="button"
+                                className="btn-primary btn-sm"
+                                disabled={mtBlocked}
+                                onClick={() => onDownloadEngine(spec.id)}
+                              >
+                                <Download size={12} /> Download
                               </button>
                             )}
-                          </>
-                        ) : (
-                          <button
-                            type="button"
-                            className="btn-primary btn-sm"
-                            disabled={mtBlocked}
-                            onClick={() => onDownloadEngine(spec.id)}
-                          >
-                            <Download size={12} /> Download
-                          </button>
+                          </div>
+                        </div>
+
+                        {dl && (
+                          <div className="engine-dl-progress">
+                            <div className="progress-track">
+                              <div className="progress-bar" style={{ width: `${dl.percent}%` }} />
+                            </div>
+                            <div className="engine-dl-meta tabular">
+                              <span>
+                                {formatBytes(dl.loadedBytes)} / {formatBytes(dl.totalBytes)}
+                              </span>
+                              <span>
+                                {dl.percent}% · {dl.speedText}
+                              </span>
+                            </div>
+                          </div>
                         )}
                       </div>
-                    </div>
-
-                    {dl && (
-                      <div className="engine-dl-progress">
-                        <div className="progress-track">
-                          <div className="progress-bar" style={{ width: `${dl.percent}%` }} />
-                        </div>
-                        <div className="engine-dl-meta tabular">
-                          <span>
-                            {formatBytes(dl.loadedBytes)} / {formatBytes(dl.totalBytes)}
-                          </span>
-                          <span>
-                            {dl.percent}% · {dl.speedText}
-                          </span>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-
-            {activeSpec.multiThreaded && mtSupported && (
-              <div className="threads-row">
-                <span className="threads-label">CPU Threads ({activeSpec.shortName})</span>
-                <div className="seg-mini">
-                  {Array.from({ length: maxThreads }, (_, i) => i + 1).map((n) => (
-                    <button
-                      key={n}
-                      type="button"
-                      className={`seg-mini-btn tabular ${settings.engineThreads === n ? 'is-active' : ''}`}
-                      onClick={() => onChange({ engineThreads: n })}
-                    >
-                      {n}
-                    </button>
-                  ))}
+                    );
+                  })}
                 </div>
-              </div>
-            )}
 
-            <div className="engine-note">
-              Optional WASM engines download from unpkg (official Stockfish npm builds) only when you click Download and stay cached locally in IndexedDB.
-            </div>
+                {activeSpec.multiThreaded && mtSupported && (
+                  <div className="threads-row">
+                    <span className="threads-label">CPU Threads ({activeSpec.shortName})</span>
+                    <div className="seg-mini">
+                      {Array.from({ length: maxThreads }, (_, i) => i + 1).map((n) => (
+                        <button
+                          key={n}
+                          type="button"
+                          className={`seg-mini-btn tabular ${settings.engineThreads === n ? 'is-active' : ''}`}
+                          onClick={() => onChange({ engineThreads: n })}
+                        >
+                          {n}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <div className="engine-note">
+                  Optional WASM engines download from unpkg (official Stockfish npm builds) only when you click Download and stay cached locally in IndexedDB.
+                </div>
+              </>
+            )}
           </div>
 
           {/* Engine Depth */}
@@ -347,52 +371,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </button>
               ))}
             </div>
-          </div>
-
-          {/* Board Size */}
-          <div className="setting-group">
-            <div className="setting-label-row">
-              <label className="setting-label">Board size</label>
-              <span className="setting-meta tabular">
-                {settings.boardSize > 0 ? `${settings.boardSize}px` : 'Auto-fit'}
-                {settings.boardSize > 0 && (
-                  <button
-                    type="button"
-                    className="text-link-btn"
-                    style={{ marginLeft: 8 }}
-                    onClick={() => onChange({ boardSize: 0 })}
-                  >
-                    Reset
-                  </button>
-                )}
-              </span>
-            </div>
-            {settings.uiStyle === 'glass' ? (
-              <div style={{ padding: '4px 2px' }}>
-                <GlassSlider
-                  label=""
-                  showValue={false}
-                  size="sm"
-                  min={320}
-                  max={880}
-                  step={10}
-                  color={settings.theme === 'dark' ? '#E4E4E4' : '#141414'}
-                  value={settings.boardSize > 0 ? settings.boardSize : 580}
-                  onChange={(v) => onChange({ boardSize: v })}
-                />
-              </div>
-            ) : (
-              <input
-                type="range"
-                min={320}
-                max={880}
-                step={10}
-                value={settings.boardSize > 0 ? settings.boardSize : 580}
-                onChange={(e) => onChange({ boardSize: parseInt(e.target.value, 10) })}
-                className="apple-slider"
-                aria-label="Chessboard size"
-              />
-            )}
           </div>
 
           {/* Board & Audio Toggles */}
@@ -467,9 +445,33 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           <div className="setting-group">
             <div className="setting-label-row">
               <label className="setting-label">Updates</label>
-              <span className="setting-meta tabular">v{currentVersion} · daily check</span>
+              <span className="setting-meta tabular">
+                v{currentVersion}{settings.autoCheckUpdates ? ' · daily check' : ' · manual only'}
+              </span>
             </div>
             <div className="update-card">
+              <div className="toggle-row" style={{ padding: '2px 0' }}>
+                <span>Auto-check once a day</span>
+                {settings.uiStyle === 'glass' ? (
+                  <GlassSwitch
+                    label=""
+                    size="sm"
+                    checked={Boolean(settings.autoCheckUpdates)}
+                    color={settings.theme === 'dark' ? '#81B64C' : '#141414'}
+                    onChange={(next) => onToggleAutoCheck(next)}
+                  />
+                ) : (
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={Boolean(settings.autoCheckUpdates)}
+                    className={`apple-switch ${settings.autoCheckUpdates ? 'is-on' : ''}`}
+                    onClick={() => onToggleAutoCheck(!settings.autoCheckUpdates)}
+                  >
+                    <span className="apple-switch-knob" />
+                  </button>
+                )}
+              </div>
               <div className="inline-form">
                 <input
                   type="text"
