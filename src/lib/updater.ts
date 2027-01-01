@@ -4,7 +4,7 @@ export const UPDATE_STATE_KEY = 'postmortem_update_state';
 export const UPDATE_REPO_KEY = 'postmortem_update_repo';
 export const UPDATE_AUTO_CHECK_KEY = 'postmortem_auto_check_updates';
 export const DEFAULT_GITHUB_REPO = 'BudhilKon/postmortem';
-export const FALLBACK_VERSION = '1.1.2';
+export const FALLBACK_VERSION = '1.1.3';
 
 export type UpdateStatus =
   | 'idle'
