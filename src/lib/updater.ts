@@ -136,8 +136,25 @@ async function writeLocal<T>(key: string, value: T): Promise<void> {
 }
 
 export async function loadUpdateRepo(): Promise<string> {
-  const stored = await readLocal<string>(UPDATE_REPO_KEY);
-  return normalizeRepoSlug(stored ?? DEFAULT_GITHUB_REPO);
+  return DEFAULT_GITHUB_REPO;
+}
+
+export function normalizeUpdateState(state: UpdateState): UpdateState {
+  const currentVersion = getCurrentVersion();
+  if (
+    state.status === 'update-available' &&
+    state.latestVersion &&
+    compareSemver(currentVersion, state.latestVersion) <= 0
+  ) {
+    return {
+      ...state,
+      status: 'up-to-date',
+      currentVersion,
+      repo: DEFAULT_GITHUB_REPO,
+      dismissedVersion: undefined,
+    };
+  }
+  return { ...state, currentVersion, repo: DEFAULT_GITHUB_REPO };
 }
 
 export async function saveUpdateRepo(repo: string): Promise<string> {
@@ -164,23 +181,12 @@ export async function loadUpdateState(): Promise<UpdateState> {
     return { status: repo ? 'idle' : 'unconfigured', repo, currentVersion };
   }
   // If the user already reloaded into the latest (or newer) version, clear stale update banner.
-  if (
-    stored.status === 'update-available' &&
-    stored.latestVersion &&
-    compareSemver(currentVersion, stored.latestVersion) <= 0
-  ) {
-    const refreshed: UpdateState = {
-      ...stored,
-      status: 'up-to-date',
-      currentVersion,
-      repo: repo || stored.repo,
-      dismissedVersion: undefined,
-    };
-    await writeLocal(UPDATE_STATE_KEY, refreshed);
-    await syncActionBadge(refreshed);
-    return refreshed;
+  const normalized = normalizeUpdateState(stored);
+  if (normalized.status !== stored.status) {
+    await writeLocal(UPDATE_STATE_KEY, normalized);
+    await syncActionBadge(normalized);
   }
-  return { ...stored, currentVersion, repo: repo || stored.repo };
+  return normalized;
 }
 
 export async function syncActionBadge(state: UpdateState): Promise<void> {

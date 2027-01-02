@@ -472,23 +472,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </button>
                 )}
               </div>
-              <div className="inline-form">
-                <input
-                  type="text"
-                  className="text-input"
-                  placeholder="username/postmortem"
-                  aria-label="GitHub repository"
-                  value={repoDraft}
-                  onChange={(e) => setRepoDraft(e.target.value)}
-                  onBlur={() => {
-                    if (repoDraft.trim() !== updateRepo) onSaveUpdateRepo(repoDraft);
-                  }}
-                />
+              <div className="update-meta-row">
+                <span className="engine-card-name mono" style={{ fontSize: 12 }}>BudhilKon/postmortem</span>
                 {settings.uiStyle === 'glass' ? (
                   <GlassButton
                     size="sm"
                     disabled={checkingUpdate}
-                    onClick={() => onCheckUpdate(repoDraft)}
+                    onClick={() => onCheckUpdate('BudhilKon/postmortem')}
                   >
                     <RefreshCw size={12} /> {checkingUpdate ? 'Checking' : 'Check'}
                   </GlassButton>
@@ -497,7 +487,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     type="button"
                     className="btn-secondary btn-sm"
                     disabled={checkingUpdate}
-                    onClick={() => onCheckUpdate(repoDraft)}
+                    onClick={() => onCheckUpdate('BudhilKon/postmortem')}
                   >
                     <RefreshCw size={12} /> {checkingUpdate ? 'Checking' : 'Check'}
                   </button>

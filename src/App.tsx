@@ -60,6 +60,7 @@ import {
   loadAutoCheckUpdates,
   loadUpdateRepo,
   loadUpdateState,
+  normalizeUpdateState,
   saveAutoCheckUpdates,
   saveUpdateRepo,
   type UpdateState,
@@ -933,12 +934,12 @@ export default function App() {
             repo: targetRepo,
           })) as { ok?: boolean; state?: UpdateState } | undefined;
           if (resp?.ok && resp.state) {
-            setUpdateState(resp.state);
+            setUpdateState(normalizeUpdateState(resp.state));
             return;
           }
         }
         const next = await checkForGitHubUpdate(targetRepo);
-        setUpdateState(next);
+        setUpdateState(normalizeUpdateState(next));
       } finally {
         setCheckingUpdate(false);
       }
@@ -982,7 +983,7 @@ export default function App() {
       area: string
     ) => {
       if (area === 'local' && changes[UPDATE_STATE_KEY]?.newValue) {
-        setUpdateState(changes[UPDATE_STATE_KEY].newValue as UpdateState);
+        setUpdateState(normalizeUpdateState(changes[UPDATE_STATE_KEY].newValue as UpdateState));
       }
     };
     chrome.storage.onChanged.addListener(onChanged);
